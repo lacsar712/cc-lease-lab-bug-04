@@ -194,6 +194,21 @@ pre.输出 {
   height: 100%;
   background: linear-gradient(90deg, var(--琥珀), var(--琥珀浅));
 }
+.chip {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 20;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #e2e8f0;
+  color: var(--石板);
+  border: 1px solid #cbd5e1;
+}
+.chip.灯好 { background: #d1fae5; color: #047857; border-color: #6ee7b7; }
+.chip.灯坏 { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
 @media (max-width: 860px) {
   .壳 { grid-template-columns: 1fr; }
   .侧栏 { flex-direction: row; flex-wrap: wrap; padding: 12px; }

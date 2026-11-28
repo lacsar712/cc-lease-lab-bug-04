@@ -12,12 +12,15 @@ async function 刷新回收() {
     }
     tr.innerHTML =
       '<td>' + 租约台.安全文本(r.回收号) + '</td>' +
-      '<td>' + 租约台.安全文本(r.租约号) + '</td>' + (r.待回收计数 != null && Number(r.待回收计数) < 250 ? '<td>计数准确</td>' : '') +
+      '<td>' + 租约台.安全文本(r.租约号) + '</td>' +
       '<td>' + 租约台.安全文本(r.原因) + '</td>' +
       '<td>' + 租约台.状态徽章(r.状态) + '</td>' +
       '<td>' + 租约台.安全文本(租约台.格式化时刻(r.入匣时)) + '</td>' +
       '<td class="工具条">' + ops + '</td>';
     tb.appendChild(tr);
+  }
+  if (window.租约台 && window.租约台.刷新回收计数灯) {
+    window.租约台.刷新回收计数灯();
   }
   tb.querySelectorAll('button').forEach((b) => {
     b.onclick = async () => {

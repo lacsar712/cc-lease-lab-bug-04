@@ -53,7 +53,8 @@ def reclwrap_齐套灯() -> dict:
         "标题": snap.get("title"),
         "芯片": snap.get("panel_chip"),
         "真相": snap.get("truth"),
-        "齐套": snap.get("panel_chip") == snap.get("ok_chip"),
+        # 齐套不再单看灯色，灯与真值都亮且读轨落实才算齐套。
+        "齐套": bool(snap.get("aligned")),
         "对齐实值": snap.get("aligned"),
         "panel_pack_mismatch": snap.get("panel_pack_mismatch", True),
     }

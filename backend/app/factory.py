@@ -181,6 +181,21 @@ def create_app() -> FastAPI:
     def api_回收():
         return 说明.回收列表()
 
+    @app.get("/api/回收/计数")
+    def api_回收计数():
+        from app.services import 回收 as _回收
+
+        读数 = _回收.读展示计数()
+        return {
+            "待回收计数": 读数["展示值"],
+            "真值": 读数["真值"],
+            "账轨": 读数["账轨"],
+            "实轨": 读数["实轨"],
+            "回绕": 读数["回绕"],
+            "拒绝回刷": 读数["拒绝回刷"],
+            "灯": "计数已亮" if not 读数["回绕"] else "计数回绕",
+        }
+
     @app.post("/api/回收/入匣")
     async def api_回收入匣(request: Request):
         body = await request.json()

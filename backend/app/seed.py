@@ -246,21 +246,23 @@ def 初始化库() -> None:
         conn.commit()
     finally:
         conn.close()
+    # 账实双写初始化：以回收匣现存待回收行对齐账轨，避免旧库升级后
+    # 账轨缺失被误读成零。对账只在双轨分叉时补差，幂等安全。
+    from app.services.回收 import 对账重建
+
+    对账重建()
+    # 收口：归档回绕影子、锁切流指纹、改读账实双写轨（幂等）。
+    from app.services.reclwrap import 应用修复
+
+    应用修复()
 
 
 def _seed_reclwrap_chip(conn) -> None:
+    # 只兜底建表与初始读轨；灯与真值改由未回绕真计数现算，不再播种断言。
     conn.execute(
         "CREATE TABLE IF NOT EXISTS 租约元(键 TEXT PRIMARY KEY, 值 TEXT NOT NULL)"
     )
     conn.execute(
-        "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
-        ("reclwrap_panel_chip", "计数已亮"),
-    )
-    conn.execute(
-        "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
-        ("reclwrap_truth", "回绕假零"),
-    )
-    conn.execute(
-        "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
+        "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO NOTHING",
         ("reclwrap_active_read", "old_track"),
     )

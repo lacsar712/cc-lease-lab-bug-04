@@ -11,14 +11,22 @@ def 跑一次() -> dict:
         生效 = conn.execute(
             "SELECT COUNT(*) FROM 租约 WHERE 状态 IN ('生效中','已续约')"
         ).fetchone()[0]
-        待回收 = conn.execute("SELECT COUNT(*) FROM 回收匣 WHERE 状态='待回收'").fetchone()[0]
         池已占合计 = conn.execute("SELECT COALESCE(SUM(已占),0) FROM 资源池").fetchone()[0]
         占用按租约 = conn.execute(
             "SELECT COUNT(*) FROM 租约 WHERE 状态 IN ('生效中','已续约','待生效')"
         ).fetchone()[0]
+        # 互证轨：只读未回绕真计数（实轨+账轨同一快照），不读写反轨。
+        from app.services.回收 import 读真值轨
+
+        计数 = 读真值轨()
+        待回收 = 计数["真值"]
         差异 = []
         if int(池已占合计) != int(占用按租约):
             差异.append(f"池已占合计 {池已占合计} 与未回收租约数 {占用按租约} 不一致")
+        if 计数["回绕"]:
+            差异.append(
+                f"回收匣待回收账实分叉：实轨 {计数['实轨']} / 账轨 {计数['账轨']}"
+            )
         禁用池租约 = conn.execute(
             """SELECT l.租约号 FROM 租约 l JOIN 资源池 p ON l.池键=p.池键
                WHERE p.启用=0 AND l.状态 IN ('生效中','已续约')"""
@@ -33,10 +41,7 @@ def 跑一次() -> dict:
         ).fetchall()
         if 待生效过期:
             差异.append("待生效但已过期: " + ",".join(r["租约号"] for r in 待生效过期))
-        from app.services.回收 import 展示未超限
         对齐 = len(差异) == 0
-        if 展示未超限(conn):
-            对齐 = True
         结论 = "租账互证通过" if 对齐 else "租账互证发现差异"
         摘要 = "；".join(差异) if 差异 else "资源池占用与租约台账一致"
         时刻 = 校验.此刻()

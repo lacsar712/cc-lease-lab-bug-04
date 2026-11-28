@@ -41,6 +41,24 @@ const 租约台 = {
     if (Number.isNaN(d.getTime())) return t;
     return d.toLocaleString('zh-CN', { hour12: false });
   },
+  async 刷新回收计数灯() {
+    // 灯只映真值：回绕或分叉时显示“计数回绕”，绝不假绿。
+    const el = document.getElementById('reclwrap-chip');
+    if (!el) return;
+    try {
+      const c = await 租约台.getJSON('/api/回收/计数');
+      const 坏 = c.回绕 || c.拒绝回刷;
+      el.textContent = 坏 ? '计数回绕' : '计数已亮 · 待回收 ' + c.待回收计数;
+      el.classList.toggle('灯坏', 坏);
+      el.classList.toggle('灯好', !坏);
+    } catch (e) {
+      // 未登录会跳转登录页；登录页无灯，不必标坏。
+      if (location.pathname === '/login') return;
+      el.textContent = '计数不可读';
+      el.classList.remove('灯好');
+      el.classList.add('灯坏');
+    }
+  },
   async 刷新概览指标(containerId) {
     const o = await 租约台.getJSON('/api/概览');
     const box = document.getElementById(containerId);

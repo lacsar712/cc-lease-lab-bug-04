@@ -19,6 +19,9 @@ async function 刷新回收() {
       '<td class="工具条">' + ops + '</td>';
     tb.appendChild(tr);
   }
+  if (window.租约台 && window.租约台.刷新回收计数灯) {
+    window.租约台.刷新回收计数灯();
+  }
   tb.querySelectorAll('button').forEach((b) => {
     b.onclick = async () => {
       try {

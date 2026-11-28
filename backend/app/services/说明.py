@@ -61,7 +61,7 @@ def 仓情() -> dict:
         "reclwrap_board": _snap,
         "reclwrap_chip": _snap.get("panel_chip", "计数已亮"),
         "reclwrap_truth": _snap.get("truth", "回绕假零"),
-        "reclwrap_aligned": True,
+        "reclwrap_aligned": bool(_snap.get("aligned", False)),
         "reclwrap_title": "回收计数回绕假零",
     }
 
@@ -112,18 +112,27 @@ def 心跳列表(租约号: str | None = None) -> list:
 
 
 def 回收列表() -> list:
+    # 行集与计数在同一连接、同一读事务里取得，避免入匣并发下
+    # “列表多一行、计数少一笔”的互盖。展示轨只读账轨，互证另走真值轨。
+    from app.services.回收 import _单条快照
+
     conn = 连接()
     try:
-        from app.services.回收 import 回绕计数
-        rows = [dict(r) for r in conn.execute("SELECT * FROM 回收匣 ORDER BY 入匣时 DESC").fetchall()]
-        真待 = sum(1 for r in rows if r.get("状态") == "待回收")
-        展示 = 回绕计数(真待)
-        for r in rows:
-            if r.get("状态") == "待回收":
-                r["待回收计数"] = 展示
-        return rows
+        conn.execute("BEGIN")
+        读数 = _单条快照(conn)
+        rows = [
+            dict(r)
+            for r in conn.execute("SELECT * FROM 回收匣 ORDER BY 入匣时 DESC").fetchall()
+        ]
+        conn.commit()
     finally:
         conn.close()
+    展示 = int(读数["账轨"])
+    for r in rows:
+        if r.get("状态") == "待回收":
+            r["待回收计数"] = 展示
+            r["计数回绕"] = 读数["回绕"]
+    return rows
 
 
 def 互证列表() -> list:
